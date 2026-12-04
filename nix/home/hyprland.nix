@@ -1,60 +1,122 @@
 { config, pkgs, ... }:
 
+# Hyprland >= 0.55 reads a Lua config (hyprland.lua). Home Manager's `settings`
+# translation produces invalid Lua for classic hyprlang-style values, so the
+# config is written by hand in extraConfig. Home Manager still adds the systemd
+# session startup/shutdown hooks around it.
+# API reference: share/hypr/stubs/hl.meta.lua in the hyprland package.
 {
-  xdg.configFile."hypr/hyprland.conf".text = ''
-    env = HYPRLAND_LOG_WLR, 1
-    env = XCURSOR_THEME, catppuccin-mocha-dark-cursors
-    env = LIBVA_DRIVER_NAME,nvidia
-    env = __GLX_VENDOR_LIBRARY_NAME,nvidia
-    general {
-      col.active_border = rgba(89b4faee)
-      col.inactive_border = rgba(1e1e2eee)
-      gaps_in = 3
-      gaps_out = 8
-      border_size = 2
-    }
+  wayland.windowManager.hyprland = {
+    enable = true;
+    configType = "lua";
+    # Hyprland itself is installed by programs.hyprland in configuration.nix
+    package = null;
+    portalPackage = null;
 
-    debug:disable_logs = false
-    debug:enable_stdout_logs = true
+    extraConfig = ''
+      ---- MONITORS ----
+      -- same layout as on Windows: Samsung (HDMI) left, MSI 144 Hz center, Huawei right.
+      -- If DP-1/DP-2 turn out swapped, check `hyprctl monitors` and swap the two names.
+      hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60",  position = "0x0",    scale = 1 })
+      hl.monitor({ output = "DP-1",     mode = "1920x1080@144", position = "1920x0", scale = 1 })
+      hl.monitor({ output = "DP-2",     mode = "1920x1080@60",  position = "3840x0", scale = 1 })
+      hl.monitor({ output = "",         mode = "preferred",     position = "auto",   scale = 1 }) -- fallback
 
-    bind = SUPER, RETURN, exec, kitty
-    bind = SUPER, Q, killactive,
-    bind = SUPER, E, exec, xfce4-terminal
-    bind = SUPER, D, exec, rofi -show drun
-    bind = SUPER, F, fullscreen
-    bind = SUPER, V, togglefloating
-    bind = SUPER_SHIFT, R, exec, hyprctl reload
-    bind = SUPER, M, exec, hyprctl dispatch exit
-    
-    bind = SUPER, H, movefocus, l
-    bind = SUPER, L, movefocus, r
-    bind = SUPER, K, movefocus, u
-    bind = SUPER, J, movefocus, d
+      -- 1 = center (main), 2 = left, 3 = right
+      hl.workspace_rule({ workspace = "1", monitor = "DP-1",     default = true })
+      hl.workspace_rule({ workspace = "2", monitor = "HDMI-A-1", default = true })
+      hl.workspace_rule({ workspace = "3", monitor = "DP-2",     default = true })
 
-    bind = SUPER_SHIFT, H, movewindow, l
-    bind = SUPER_SHIFT, L, movewindow, r
-    bind = SUPER_SHIFT, K, movewindow, u
-    bind = SUPER_SHIFT, J, movewindow, d
+      ---- ENVIRONMENT ----
+      hl.env("XCURSOR_THEME", "catppuccin-mocha-dark-cursors")
+      hl.env("XCURSOR_SIZE", "24")
+      hl.env("LIBVA_DRIVER_NAME", "nvidia")
+      hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+      hl.env("NVD_BACKEND", "direct")
 
+      ---- LOOK AND FEEL ----
+      hl.config({
+        general = {
+          gaps_in = 3,
+          gaps_out = 8,
+          border_size = 2,
+          col = {
+            active_border = "rgba(89b4faee)",
+            inactive_border = "rgba(1e1e2eee)",
+          },
+        },
+        input = {
+          kb_layout = "us",
+          -- like Windows with "Enhance pointer precision" off: no acceleration, 1:1 movement
+          accel_profile = "flat",
+          sensitivity = 0.0,
+        },
+        cursor = {
+          no_hardware_cursors = true,
+        },
+      })
 
-    bindm = SUPER, mouse:272, movewindow
+      ---- AUTOSTART ----
+      hl.on("hyprland.start", function()
+        -- auto-login (greetd): lock right away, so the password is typed into hyprlock
+        hl.exec_cmd("hyprlock")
+        hl.exec_cmd("hyprpaper")
+        hl.exec_cmd("thunar --daemon")
+        hl.exec_cmd("lxqt-policykit-agent")
+        -- left: Discord, right: Helium, center: a terminal
+        hl.exec_cmd("discord", { workspace = "2 silent" })
+        hl.exec_cmd("helium", { workspace = "3 silent" })
+        hl.exec_cmd("ghostty", { workspace = "1" })
+      end)
 
-    bindm = SUPER, mouse:273, resizewindow
+      -- Discord's real window comes from a child process, so pin it by class as well
+      hl.window_rule({
+        name = "discord-left",
+        match = { class = "^(discord)$" },
+        workspace = "2 silent",
+      })
 
+      ---- KEYBINDINGS ----
+      local mod = "SUPER"
 
-    monitor=HDMI-A-1,1920x1080@60,0x0,1
-    monitor=DP-1,1920x1080@144,1920x0,1
-    monitor=DP-2,1920x1080@60,3840x0,1
-    workspace = 1, monitor:DP-1
-    exec-once = hyprctl dispatch workspace 1
+      hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd("ghostty"))
+      hl.bind(mod .. " + Q", hl.dsp.window.close())
+      hl.bind(mod .. " + E", hl.dsp.exec_cmd("thunar"))
+      hl.bind(mod .. " + D", hl.dsp.exec_cmd("rofi -show drun"))
+      hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("rofi -show drun")) -- Spotlight-style
+      hl.bind(mod .. " + ESCAPE", hl.dsp.exec_cmd("loginctl lock-session")) -- lock (hypridle runs hyprlock)
+      hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
+      hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+      hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config())
+      hl.bind(mod .. " + M", hl.dsp.exit())
+      hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region"))
 
-    exec-once = discord
-    exec-once = firefox
-    exec-once = mako &
-    exec-once = nm-applet &
-    exec-once = thunar --daemon &
-    exec-once = lxqt-policykit-agent &
-    exec-once = hyprpaper
-    exec-once = eww daemon && sleep 1 && eww open bottom_bar
-'';
+      -- vim-style focus / move
+      local dirs = { H = "left", L = "right", K = "up", J = "down" }
+      for key, dir in pairs(dirs) do
+        hl.bind(mod .. " + " .. key, hl.dsp.focus({ direction = dir }))
+        hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = dir }))
+      end
+
+      for i = 1, 9 do
+        hl.bind(mod .. " + " .. i, hl.dsp.focus({ workspace = i }))
+        hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+      end
+
+      hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
+      hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+      -- media / volume keys
+      hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+      hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
+      hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+      hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+      hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
+      hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+
+      -- Discord: key 201 (Discord shows it as UNK201) goes only to the Discord window,
+      -- so its Toggle Deafen keybind works even when Discord is not focused
+      hl.bind("code:201", hl.dsp.pass({ window = "class:^(discord)$" }))
+    '';
+  };
 }

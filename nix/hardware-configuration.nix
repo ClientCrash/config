@@ -14,14 +14,16 @@
   boot.extraModulePackages = [ ];
 
   fileSystems."/" =
-    { device = "/dev/disk/by-uuid/680e2de4-471b-4407-90ca-73c148bc7b66";
+    { device = "/dev/disk/by-uuid/f244d050-484e-420f-b7de-f0cc1efb22b7";
       fsType = "btrfs";
     };
 
+  boot.initrd.luks.devices."cryptroot".device = "/dev/disk/by-uuid/2f36fa3b-19af-49ca-976a-ac63dba91837";
+
   fileSystems."/boot" =
-    { device = "/dev/disk/by-uuid/6C1D-35B1";
+    { device = "/dev/disk/by-uuid/3AA2-B7A6";
       fsType = "vfat";
-      options = [ "fmask=0022" "dmask=0022" ];
+      options = [ "fmask=0077" "dmask=0077" ]; # boot partition readable by root only
     };
 
   swapDevices = [ ];

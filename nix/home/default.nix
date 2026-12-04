@@ -1,4 +1,4 @@
-{ config, pkgs, inputs, ... }:
+{ config, pkgs, ... }:
 
 {
   imports = [
@@ -8,10 +8,14 @@
     ./vscode.nix
     ./gtk.nix
     ./rofi.nix
-    ./eww.nix
+    ./waybar.nix
     ./hyprland.nix
     ./hyprpaper.nix
-    ./kitty.nix
+    ./ghostty.nix
+    ./mako.nix
+    ./git.nix
+    ./hyprlock.nix
+    ./nixinstallcheck.nix
   ];
 
   home.username = "noah";
@@ -20,26 +24,15 @@
 
   fonts.fontconfig.enable = true;
 
-  xdg.configFile."icons/default/index.theme".text = ''
-    [Icon Theme]
-    Inherits=Catppuccin-Mocha-Dark-Cursors
-  '';
+  services.network-manager-applet.enable = true;
 
   home.packages = with pkgs; [
-    kitty
     hyprshot
     hyprpaper
-    catppuccin-gtk
-    catppuccin-cursors.mochaDark
-    xfce.thunar
     rofi
-    mako
-    networkmanagerapplet
-    starship
-    pfetch
     htop
-    eww
-    neofetch
+    pfetch
+    fastfetch
     noto-fonts-color-emoji
     nerd-fonts.jetbrains-mono
   ];
