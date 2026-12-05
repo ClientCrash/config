@@ -166,13 +166,14 @@
     "x-scheme-handler/unknown" = "helium.desktop";
   };
   environment.sessionVariables.BROWSER = "helium";
+  environment.sessionVariables.PKG_CONFIG_PATH = "/run/current-system/sw/lib/pkgconfig:/run/current-system/sw/share/pkgconfig";
   programs.thunar.enable = true;
   programs.steam.enable = true;
   programs.gamemode.enable = true;
-  programs._1password.enable = true; # CLI (op)
+  programs._1password.enable = true;
   programs._1password-gui = {
     enable = true;
-    polkitPolicyOwners = [ "noah" ]; # lets the CLI and browser extension unlock through the app
+    polkitPolicyOwners = [ "noah" ];
   };
 
   programs.nix-ld.enable = true;
@@ -216,7 +217,7 @@
     dnsutils whois traceroute mtr iperf3
     speedtest-cli httpie
     ddgr # DuckDuckGo from the terminal
-    gcc clang gnumake cmake gdb pkg-config
+    gcc clang gnumake cmake gdb pkg-config raylib
     rustc cargo rustfmt clippy rust-analyzer
     go nodejs jdk25 gradle
     uv

@@ -14,6 +14,7 @@
       window-padding-y = 8;
       window-decoration = false; # Hyprland draws the borders
       confirm-close-surface = false;
+      keybind = [ "ctrl+enter=unbind" ];
     };
   };
 }

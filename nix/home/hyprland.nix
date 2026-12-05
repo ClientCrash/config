@@ -54,6 +54,10 @@
         cursor = {
           no_hardware_cursors = true,
         },
+        misc = {
+          disable_hyprland_logo = true,
+          disable_splash_rendering = true,
+        },
       })
 
       ---- AUTOSTART ----
@@ -89,7 +93,8 @@
       hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
       hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config())
       hl.bind(mod .. " + M", hl.dsp.exit())
-      hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region"))
+      hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region -o ~/Pictures/Screenshots"))
+      hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region -o ~/Pictures/Screenshots"))
 
       -- vim-style focus / move
       local dirs = { H = "left", L = "right", K = "up", J = "down" }
@@ -114,8 +119,6 @@
       hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
       hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
-      -- Discord: key 201 (Discord shows it as UNK201) goes only to the Discord window,
-      -- so its Toggle Deafen keybind works even when Discord is not focused
       hl.bind("code:201", hl.dsp.pass({ window = "class:^(discord)$" }))
     '';
   };

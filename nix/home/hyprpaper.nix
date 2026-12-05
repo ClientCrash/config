@@ -2,9 +2,24 @@
 
 {
   xdg.configFile."hypr/hyprpaper.conf".text = ''
-    preload = /home/noah/Downloads/wallpaper.png
-    wallpaper = HDMI-A-1,/home/noah/Downloads/wallpaper.png
-    wallpaper = DP-1,/home/noah/Downloads/wallpaper.png
-    wallpaper = DP-2,/home/noah/Downloads/wallpaper.png
+    splash = false
+
+    wallpaper {
+      monitor = HDMI-A-1
+      path = /home/noah/Downloads/background.png
+      fit_mode = cover
+    }
+
+    wallpaper {
+      monitor = DP-1
+      path = /home/noah/Downloads/background.png
+      fit_mode = cover
+    }
+
+    wallpaper {
+      monitor = DP-2
+      path = /home/noah/Downloads/background.png
+      fit_mode = cover
+    }
   '';
 }
