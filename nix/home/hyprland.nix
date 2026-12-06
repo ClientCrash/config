@@ -61,6 +61,7 @@ in
         animations = { enabled = true },
         input = {
           kb_layout = "us",
+          kb_variant = "altgr-intl",
           -- like Windows with "Enhance pointer precision" off: no acceleration, 1:1 movement
           accel_profile = "flat",
           sensitivity = 0.0,
