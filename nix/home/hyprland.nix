@@ -51,9 +51,11 @@ in
             inactive_border = "${rgba.edge}",
           },
         },
+        -- rounding already defaults to 0. Don't set decoration.rounding or any
+        -- decoration.blur.* here: on 0.57 they rebuild the blur buffers before the
+        -- monitors exist and Hyprland aborts at startup (safe mode). Blur is
+        -- switched off per window by the "no-blur" rule below instead.
         decoration = {
-          rounding = 0,
-          blur = { enabled = false },
           shadow = { enabled = false },
         },
         animations = { enabled = true },
@@ -72,6 +74,8 @@ in
           background_color = "${rgba.void}",
         },
       })
+
+      hl.window_rule({ name = "no-blur", match = { class = ".*" }, no_blur = true })
 
       hl.curve("snap", { type = "bezier", points = { {0.05, 0.95}, {0.1, 1.0} } })
       hl.animation({ leaf = "global", enabled = true, speed = 2, bezier = "snap" })
