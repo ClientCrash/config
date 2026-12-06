@@ -2,7 +2,7 @@
 
 # Lockscreen in the theme (../theme), same layout as the disk unlock screen at
 # boot: a 50/50 split, black half with ticker, crosshair and a giant rotated
-# NIXOS, orange half with the USER / PASSPHRASE / NODE form. The form only
+# NIXOS, orange half with the PASSPHRASE field. The form only
 # shows on the main monitor; the others get the split.
 # Fixed pieces are the bitmaps rendered for the boot screen, so both match.
 # Coordinates are for 1920x1080, anchored bottom-left (y grows upwards).
@@ -13,10 +13,10 @@ let
   img = name: "${theme.assets}/plymouth/${name}.png";
   main = "DP-1"; # center monitor
 
-  # form column (matches cosm.script: FX = 960 + 0.09 * 1920, rows 112px apart)
+  # form column (matches cosm.script: FX = 960 + 0.09 * 1920, form centered)
   fx = 1133;
-  row = k: 719 - 112 * k; # pill bottom edge; the 50px field sits right under it
-  field = k: row k - 50;
+  pill = 586; # pill bottom edge; the 50px field sits right under it
+  field = pill - 50;
 
   piece = { name, size, x, y, monitor ? main }: {
     inherit monitor size;
@@ -26,6 +26,7 @@ let
     valign = "bottom";
     rounding = 0;
     border_size = 0;
+    zindex = 1;
   };
   box = { color, w, h, x, y, monitor ? main }: {
     inherit monitor color;
@@ -35,6 +36,7 @@ let
     valign = "bottom";
     rounding = 0;
     border_size = 0;
+    zindex = 1;
   };
 in
 {
@@ -54,23 +56,17 @@ in
       shape = [
         # orange half, every monitor
         { monitor = ""; size = "50%, 100%"; color = rgba.orange; rounding = 0; border_size = 0;
-          position = "0, 0"; halign = "right"; valign = "center"; }
+          position = "0, 0"; halign = "right"; valign = "center"; zindex = 0; }
         # crosshair in the black half
         (box { monitor = ""; color = rgba.bone; w = 44; h = 1; x = 458; y = 540; })
         (box { monitor = ""; color = rgba.bone; w = 1; h = 44; x = 480; y = 518; })
-        # field backgrounds
-        (box { color = rgba.burnt; w = 560; h = 50; x = fx; y = field 0; })
-        (box { color = rgba.burnt; w = 560; h = 50; x = fx; y = field 2; })
       ];
 
       image = [
         (piece { monitor = ""; name = "vtitle"; size = 248; x = 706; y = 0; })
         (piece { monitor = ""; name = "ticker"; size = 22; x = 22; y = 51; })
-        (piece { name = "pill-user"; size = 31; x = fx; y = row 0; })
-        (piece { name = "val-user"; size = 18; x = fx + 18; y = field 0 + 16; })
-        (piece { name = "pill-pass"; size = 31; x = fx; y = row 1; })
-        (piece { name = "pill-node"; size = 31; x = fx; y = row 2; })
-        (piece { name = "bar-unlock"; size = 50; x = fx; y = 350; })
+        (piece { name = "pill-pass"; size = 31; x = fx; y = pill; })
+        (piece { name = "bar-unlock"; size = 50; x = fx; y = 463; })
         (piece { name = "footer"; size = 14; x = 1575; y = 22; })
       ];
 
@@ -105,23 +101,13 @@ in
           halign = "left";
           valign = "top";
         }
-        {
-          # NODE readout: host + uptime
-          monitor = main;
-          text = ''cmd[update:60000] echo "${theme.hostName} // $(uptime -p)" | tr a-z A-Z'';
-          color = rgba.bone;
-          font_family = theme.font.ui;
-          font_size = 15;
-          position = "${toString (fx + 18)}, ${toString (field 2 + 14)}";
-          halign = "left";
-          valign = "bottom";
-        }
       ];
 
       input-field = [{
         monitor = main;
         size = "560, 50";
-        position = "${toString fx}, ${toString (field 1)}";
+        position = "${toString fx}, ${toString field}";
+        zindex = 2;
         halign = "left";
         valign = "bottom";
         rounding = 0;

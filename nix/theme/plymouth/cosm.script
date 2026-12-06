@@ -1,7 +1,7 @@
 // Boot splash + LUKS unlock screen.
 //   boot mode:   live systemd unit log on the left, snowflake + NIXOS on the right
 //   unlock mode: 50/50 split, black half with ticker / crosshair / giant
-//                rotated title, orange half with USER / PASSPHRASE / NODE form
+//                rotated title, orange half with the PASSPHRASE field
 // Bitmaps come from ../render.sh (drawn for 1080p, scaled here for other sizes).
 // Log text is drawn live with the one font plymouth has in the initrd
 // (boot.plymouth.font = Departure Mono).
@@ -151,31 +151,16 @@ while (tt < tick.copies) {
 FX = HALF + W * 0.09;
 FW = 560 * S;
 FH = 50 * S;
-ROW = 112 * S;
-FY = H / 2 - 210 * S;
-fun row(pill, k) {
-  local.p = load(pill);
-  add_lock(put(p, FX, FY + k * ROW, 4));
-  return FY + k * ROW + p.GetHeight();
-}
-
-y_user = row("pill-user.png", 0);
-add_lock(rect("px-burnt.png", FX, y_user, FW, FH, 3));
-v = load("val-user.png");
-add_lock(put(v, FX + 18 * S, y_user + (FH - v.GetHeight()) / 2, 4));
-
-y_pass = row("pill-pass.png", 1);
+FY = H / 2 - 77 * S;
+pill = load("pill-pass.png");
+add_lock(put(pill, FX, FY, 4));
+y_pass = FY + pill.GetHeight();
 pass.border = rect("px-red.png", FX - 3 * S, y_pass - 3 * S, FW + 6 * S, FH + 6 * S, 2);
 pass.border.SetOpacity(0);
 add_lock(rect("px-burnt.png", FX, y_pass, FW, FH, 3));
 
-y_node = row("pill-node.png", 2);
-add_lock(rect("px-burnt.png", FX, y_node, FW, FH, 3));
-v = load("val-node.png");
-add_lock(put(v, FX + 18 * S, y_node + (FH - v.GetHeight()) / 2, 4));
-
 bar = load("bar.png");
-add_lock(put(bar, FX, FY + 3 * ROW + 14 * S, 4));
+add_lock(put(bar, FX, y_pass + FH + 23 * S, 4));
 
 footer = load("footer.png");
 add_lock(put(footer, W - footer.GetWidth() - 28 * S, H - footer.GetHeight() - 22 * S, 4));

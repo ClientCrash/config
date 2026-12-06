@@ -31,4 +31,19 @@
       includeMicrosoftKeys = true; # never drop these: dual boot + nvidia option ROM
     };
   };
+
+  boot.loader.timeout = 30;
+
+  system.activationScripts.windowsBootEntry = ''
+    win=/run/windows-esp
+    mkdir -p $win
+    if ${pkgs.util-linux}/bin/mount -o ro /dev/disk/by-partuuid/3f820845-8878-4d16-b0c9-de9336948eb0 $win 2>/dev/null; then
+      if [ -f $win/EFI/Microsoft/Boot/bootmgfw.efi ]; then
+        mkdir -p /boot/EFI/Microsoft
+        cp -rT $win/EFI/Microsoft /boot/EFI/Microsoft
+      fi
+      ${pkgs.util-linux}/bin/umount $win
+    fi
+    rmdir $win 2>/dev/null || true
+  '';
 }
