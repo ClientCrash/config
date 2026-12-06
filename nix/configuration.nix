@@ -211,7 +211,7 @@
     pciutils usbutils
 
     # network
-    netcat-openbsd socat nmap
+    netcat-openbsd socat nmap openssl
     dnsutils whois traceroute mtr iperf3
     speedtest-cli httpie
     ddgr # DuckDuckGo from the terminal
