@@ -1,7 +1,7 @@
 { config, pkgs, ... }:
 
 # Terminal: Ghostty (replaced kitty), in the theme palette (../theme).
-# Opaque on purpose; the CRT shader adds faint scanlines, RGB fringing and
+# Opaque on purpose; the CRT shader adds faint scanlines and a tight
 # phosphor bloom. Drop `custom-shader` if it ever costs too much.
 let
   theme = import ../theme { inherit pkgs; };

@@ -1,17 +1,11 @@
-// Subtle CRT for Ghostty: scanlines, RGB fringing toward the edges and a
-// tight phosphor bloom around bright text. No curvature, no flicker.
+// Subtle CRT for Ghostty: scanlines and a tight phosphor bloom around bright
+// text. No colour fringing, no curvature, no flicker.
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = fragCoord / iResolution.xy;
     vec2 px = 1.0 / iResolution.xy;
 
-    // chromatic aberration, stronger near the edges
-    vec2 d = (uv - 0.5) * 2.0;
-    float ca = 0.5 + 0.7 * dot(d, d);
     vec4 base = texture(iChannel0, uv);
-    vec3 col = vec3(
-        texture(iChannel0, uv + vec2(ca * px.x, 0.0)).r,
-        base.g,
-        texture(iChannel0, uv - vec2(ca * px.x, 0.0)).b);
+    vec3 col = base.rgb;
 
     // bloom: 8 taps around the pixel, only the bright parts bleed
     vec3 glow = vec3(0.0);
