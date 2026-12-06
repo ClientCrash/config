@@ -5,6 +5,10 @@
 # config is written by hand in extraConfig. Home Manager still adds the systemd
 # session startup/shutdown hooks around it.
 # API reference: share/hypr/stubs/hl.meta.lua in the hyprland package.
+let
+  theme = import ../theme { inherit pkgs; };
+  inherit (theme) rgba;
+in
 {
   wayland.windowManager.hyprland = {
     enable = true;
@@ -28,23 +32,31 @@
       hl.workspace_rule({ workspace = "3", monitor = "DP-2",     default = true })
 
       ---- ENVIRONMENT ----
-      hl.env("XCURSOR_THEME", "catppuccin-mocha-dark-cursors")
-      hl.env("XCURSOR_SIZE", "24")
+      hl.env("XCURSOR_THEME", "${config.home.pointerCursor.name}")
+      hl.env("XCURSOR_SIZE", "${toString config.home.pointerCursor.size}")
       hl.env("LIBVA_DRIVER_NAME", "nvidia")
       hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
       hl.env("NVD_BACKEND", "direct")
 
       ---- LOOK AND FEEL ----
+      -- theme (../theme): opaque, square, one orange accent. No blur, no
+      -- shadows, no fades; things slam into place on a steep deceleration curve.
       hl.config({
         general = {
-          gaps_in = 3,
+          gaps_in = 4,
           gaps_out = 8,
           border_size = 2,
           col = {
-            active_border = "rgba(89b4faee)",
-            inactive_border = "rgba(1e1e2eee)",
+            active_border = "${rgba.orange}",
+            inactive_border = "${rgba.edge}",
           },
         },
+        decoration = {
+          rounding = 0,
+          blur = { enabled = false },
+          shadow = { enabled = false },
+        },
+        animations = { enabled = true },
         input = {
           kb_layout = "us",
           -- like Windows with "Enhance pointer precision" off: no acceleration, 1:1 movement
@@ -57,8 +69,20 @@
         misc = {
           disable_hyprland_logo = true,
           disable_splash_rendering = true,
+          background_color = "${rgba.void}",
         },
       })
+
+      hl.curve("snap", { type = "bezier", points = { {0.05, 0.95}, {0.1, 1.0} } })
+      hl.animation({ leaf = "global", enabled = true, speed = 2, bezier = "snap" })
+      hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.8, bezier = "snap", style = "slide" })
+      hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.2, bezier = "snap", style = "slide" })
+      hl.animation({ leaf = "windowsMove", enabled = true, speed = 1.5, bezier = "snap" })
+      hl.animation({ leaf = "layers", enabled = true, speed = 1.2, bezier = "snap", style = "slide" })
+      hl.animation({ leaf = "workspaces", enabled = true, speed = 2, bezier = "snap", style = "slide" })
+      hl.animation({ leaf = "fade", enabled = false })
+      hl.animation({ leaf = "border", enabled = false })
+      hl.animation({ leaf = "borderangle", enabled = false })
 
       ---- AUTOSTART ----
       hl.on("hyprland.start", function()
@@ -67,10 +91,10 @@
         hl.exec_cmd("hyprpaper")
         hl.exec_cmd("thunar --daemon")
         hl.exec_cmd("lxqt-policykit-agent")
-        -- left: Discord, right: Helium, center: a terminal
+        -- left: Discord, right: Helium, center: a terminal showing fastfetch
         hl.exec_cmd("discord", { workspace = "2 silent" })
         hl.exec_cmd("helium", { workspace = "3 silent" })
-        hl.exec_cmd("ghostty", { workspace = "1" })
+        hl.exec_cmd("ghostty -e fish -C fastfetch", { workspace = "1" }) -- system readout once at login
       end)
 
       -- Discord's real window comes from a child process, so pin it by class as well

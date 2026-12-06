@@ -1,7 +1,7 @@
 { config, pkgs, inputs, ... }:
 
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [ ./hardware-configuration.nix ./boot.nix ./secureboot.nix ];
 
   nixpkgs.config.allowUnfree = true;
 
@@ -17,14 +17,12 @@
     };
   };
 
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.systemd-boot.configurationLimit = 10;
+  # bootloader: lanzaboote (signed systemd-boot), see secureboot.nix
   # false only for the first install from WSL (no access to UEFI variables there);
   # set back to true after the first boot and rebuild, so systemd-boot registers its boot entry
   boot.loader.efi.canTouchEfiVariables = false;
 
-  # verbose boot: show all kernel messages and every systemd unit as it starts
-  boot.consoleLogLevel = 7;
+  # boot splash, unit log and LUKS unlock screen: see boot.nix
 
   # merged with the generated root mount in hardware-configuration.nix
   fileSystems."/".options = [ "compress=zstd" "noatime" ];
@@ -243,8 +241,10 @@
     inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
-  catppuccin.enable = true;
-  catppuccin.autoEnable = true;
+  # the desktop uses its own theme now (./theme); keep catppuccin from
+  # restyling the TTY or plymouth behind its back
+  catppuccin.enable = false;
+  catppuccin.autoEnable = false;
   catppuccin.flavor = "mocha";
 
   system.stateVersion = "25.05";

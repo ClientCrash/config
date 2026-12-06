@@ -1,24 +1,27 @@
 { config, pkgs, ... }:
 
-# One floating, rounded, translucent top bar on every monitor (Catppuccin Mocha).
-#   left:   launcher · workspaces (colored dots, active = wide pill) · clipboard history
+# One flat, opaque, square top bar on every monitor (theme in ../theme).
+#   left:   NIXOS brand block (launcher) · workspace tabs (active = solid orange) · clipboard
 #   center: clock (click: date, hover: calendar)
 #   right:  now playing · mic/screenshare indicator · notifications · volume · tray · stay-awake · power
+# Readouts are bracketed all-caps text instead of icons; modules are split by 1px rules.
 let
+  theme = import ../theme { inherit pkgs; };
+  inherit (theme) c;
   powermenu = pkgs.writeShellScriptBin "powermenu" ''
-    choice=$(printf '󰌾  Lock\n󰍃  Logout\n󰜉  Reboot\n󰐥  Shutdown' | rofi -dmenu -i -p power)
+    choice=$(printf 'LOCK\nLOGOUT\nREBOOT\nSHUTDOWN' | rofi -dmenu -i -p POWER)
     case "$choice" in
-      *Lock) loginctl lock-session ;;
-      *Logout) hyprctl dispatch 'hl.dsp.exit()' ;;
-      *Reboot) systemctl reboot ;;
-      *Shutdown) systemctl poweroff ;;
+      LOCK) loginctl lock-session ;;
+      LOGOUT) hyprctl dispatch 'hl.dsp.exit()' ;;
+      REBOOT) systemctl reboot ;;
+      SHUTDOWN) systemctl poweroff ;;
     esac
   '';
   clipmenu = pkgs.writeShellScriptBin "clipmenu" ''
-    cliphist list | rofi -dmenu -i -p clipboard | cliphist decode | wl-copy
+    cliphist list | rofi -dmenu -i -p CLIPBOARD | cliphist decode | wl-copy
   '';
   notif-status = pkgs.writeShellScriptBin "notif-status" ''
-    if makoctl mode | grep -q do-not-disturb; then echo "󰂛"; else echo "󰂚"; fi
+    if makoctl mode | grep -q do-not-disturb; then echo "NTF [OFF]"; else echo "NTF [ON]"; fi
   '';
 in
 {
@@ -37,52 +40,50 @@ in
     settings.main = {
       layer = "top";
       position = "top";
-      height = 32;
-      margin-top = 6;
-      margin-left = 80;
-      margin-right = 80;
+      height = 30;
 
       modules-left = [ "custom/launcher" "hyprland/workspaces" "custom/clipboard" ];
       modules-center = [ "clock" ];
       modules-right = [ "mpris" "privacy" "custom/notification" "pulseaudio" "tray" "idle_inhibitor" "custom/power" ];
 
       "custom/launcher" = {
-        format = "";
+        format = "  NIXOS";
         tooltip = false;
         on-click = "rofi -show drun";
       };
       "hyprland/workspaces" = {
         all-outputs = false;
-        format = "{id}";
+        format = "0{id}";
         on-scroll-up = "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'";
         on-scroll-down = "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'";
       };
       "custom/clipboard" = {
-        format = "󰅇";
+        format = "CLIP";
         tooltip-format = "clipboard history";
         on-click = "clipmenu";
       };
 
       clock = {
-        format = "{:%H:%M}";
-        format-alt = "{:%A, %d %B}";
+        format = "{:%H:%M:%S}";
+        format-alt = "{:%Y.%m.%d  //  W%V}";
+        interval = 1;
         tooltip-format = "<tt>{calendar}</tt>";
         calendar = {
           mode = "month";
           weeks-pos = "left";
           format = {
-            today = "<span color='#f5c2e7'><b>{}</b></span>";
-            weeks = "<span color='#6c7086'>W{}</span>";
+            today = "<span background='${c.orange}' color='${c.void}'><b>{}</b></span>";
+            weeks = "<span color='${c.ash}'>W{}</span>";
+            weekdays = "<span color='${c.ash}'>{}</span>";
+            months = "<span color='${c.bone}'><b>{}</b></span>";
           };
         };
       };
 
       mpris = {
-        format = "{player_icon} {title} - {artist}";
-        format-paused = "{status_icon} {title} - {artist}";
-        max-length = 40;
-        player-icons = { default = "󰎈"; spotify = ""; };
-        status-icons.paused = "󰏤";
+        format = "  {title} // {artist}";
+        format-paused = "  {title} // {artist}";
+        max-length = 44;
       };
       privacy = { icon-size = 14; };
       "custom/notification" = {
@@ -92,9 +93,8 @@ in
         on-click = "makoctl mode -t do-not-disturb";
       };
       pulseaudio = {
-        format = "{icon} {volume}%";
-        format-muted = "󰝟";
-        format-icons.default = [ "󰕿" "󰖀" "󰕾" ];
+        format = "VOL [{volume}%]";
+        format-muted = "VOL [MUTE]";
         on-click = "pavucontrol";
         on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
         scroll-step = 5;
@@ -102,12 +102,12 @@ in
       tray = { spacing = 8; icon-size = 15; };
       idle_inhibitor = {
         format = "{icon}";
-        format-icons = { activated = "󰅶"; deactivated = "󰾪"; };
+        format-icons = { activated = "AWAKE"; deactivated = "IDLE"; };
         tooltip-format-activated = "staying awake";
         tooltip-format-deactivated = "screen locks when idle";
       };
       "custom/power" = {
-        format = "⏻";
+        format = "PWR";
         tooltip = false;
         on-click = "powermenu";
       };
@@ -115,61 +115,75 @@ in
 
     style = ''
       * {
-        font-family: "JetBrainsMono Nerd Font";
+        font-family: "${theme.font.ui}";
         font-size: 13px;
+        letter-spacing: 1px;
         border: none;
+        border-radius: 0;
         min-height: 0;
+        box-shadow: none;
+        text-shadow: none;
+        background-image: none;
+        transition: none;
       }
 
       window#waybar {
-        background: rgba(24, 24, 37, 0.85); /* mantle */
-        color: #cdd6f4;
-        border-radius: 10px;
+        background: ${c.void};
+        color: ${c.bone};
+        border-bottom: 2px solid ${c.edge};
       }
 
-      #custom-launcher, #custom-clipboard, #clock, #mpris, #privacy,
-      #custom-notification, #pulseaudio, #tray, #idle_inhibitor, #custom-power {
-        padding: 0 10px;
+      /* brand block */
+      #custom-launcher {
+        background: ${c.bone};
+        color: ${c.void};
+        padding: 0 16px 0 12px;
+        letter-spacing: 3px;
       }
+      #custom-launcher:hover { background: ${c.orange}; }
 
-      #custom-launcher { margin-left: 6px; font-size: 15px; color: #cdd6f4; }
-      #custom-launcher:hover, #custom-clipboard:hover, #custom-power:hover,
-      #custom-notification:hover, #idle_inhibitor:hover { color: #b4befe; }
-
-      /* workspaces: small colored dots, the active one becomes a wide pink pill */
-      #workspaces { margin: 0 4px; }
+      /* workspace tabs: flat, square, snap to solid orange */
       #workspaces button {
-        min-width: 18px;
-        margin: 6px 3px;
-        padding: 0;
-        border-radius: 9999px;
-        color: #1e1e2e;
-        font-size: 11px;
-        font-weight: bold;
-        background: #6c7086;
-        transition: all 0.2s ease;
+        padding: 0 12px;
+        color: ${c.ash};
+        background: transparent;
+        border-right: 1px solid ${c.edge};
       }
-      #workspaces button:nth-child(4n+1) { background: #a6e3a1; }
-      #workspaces button:nth-child(4n+2) { background: #89dceb; }
-      #workspaces button:nth-child(4n+3) { background: #89b4fa; }
-      #workspaces button:nth-child(4n+4) { background: #7f849c; }
-      #workspaces button.active { min-width: 36px; background: #f5c2e7; }
-      #workspaces button.urgent { background: #f38ba8; }
-      #workspaces button:hover  { background: #b4befe; }
+      #workspaces button:hover { background: ${c.panel}; color: ${c.bone}; }
+      #workspaces button.active { background: ${c.orange}; color: ${c.void}; }
+      #workspaces button.urgent { background: ${c.red}; color: ${c.void}; }
 
-      #clock { color: #cdd6f4; }
-      #mpris { color: #bac2de; }
-      #mpris.paused { color: #6c7086; }
-      #privacy { color: #f38ba8; }
-      #pulseaudio.muted { color: #6c7086; }
-      #idle_inhibitor.activated { color: #f9e2af; }
-      #custom-power { margin-right: 6px; color: #f38ba8; }
+      #custom-clipboard, #mpris, #privacy, #custom-notification,
+      #pulseaudio, #tray, #idle_inhibitor {
+        padding: 0 12px;
+        border-left: 1px solid ${c.edge};
+      }
+      #custom-clipboard { border-left: none; color: ${c.ash}; }
+
+      #custom-clipboard:hover, #custom-notification:hover,
+      #pulseaudio:hover, #idle_inhibitor:hover { background: ${c.panel}; color: ${c.bone}; }
+
+      #clock { color: ${c.bone}; letter-spacing: 3px; padding: 0 12px; }
+      #mpris { color: ${c.dim}; }
+      #mpris.paused { color: ${c.ash}; }
+      #privacy { color: ${c.red}; }
+      #pulseaudio.muted { color: ${c.ash}; }
+      #idle_inhibitor { color: ${c.ash}; }
+      #idle_inhibitor.activated { background: ${c.orange}; color: ${c.void}; }
+
+      #custom-power {
+        background: ${c.orange};
+        color: ${c.void};
+        padding: 0 14px;
+        letter-spacing: 3px;
+      }
+      #custom-power:hover { background: ${c.red}; }
 
       tooltip {
-        background: #1e1e2e;
-        border: 1px solid #b4befe;
-        border-radius: 10px;
+        background: ${c.void};
+        border: 1px solid ${c.orange};
       }
+      tooltip label { color: ${c.bone}; }
     '';
   };
 }

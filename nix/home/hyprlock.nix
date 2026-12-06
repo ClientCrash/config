@@ -1,17 +1,41 @@
 { config, pkgs, ... }:
 
-# Lockscreen: blurred desktop, a sleeping ASCII cat, big clock, minimal password field.
-# Catppuccin Mocha colors. Lock manually with SUPER + ESCAPE (see hyprland.nix).
+# Lockscreen in the theme (../theme), same layout as the disk unlock screen at
+# boot: a 50/50 split, black half with ticker, crosshair and a giant rotated
+# NIXOS, orange half with the USER / PASSPHRASE / NODE form. The form only
+# shows on the main monitor; the others get the split.
+# Fixed pieces are the bitmaps rendered for the boot screen, so both match.
+# Coordinates are for 1920x1080, anchored bottom-left (y grows upwards).
+# Lock manually with SUPER + ESCAPE (see hyprland.nix).
 let
-  font = "JetBrainsMono Nerd Font";
-  # classic ASCII cat by Felix Lee; <br/> = line break in hyprlock labels
-  cat = builtins.concatStringsSep "<br/>" [
-    "      |\\      _,,,---,,_"
-    "ZZZzz /,`.-'`'    -.  ;-;;,_"
-    "     |,4-  ) )-,_. ,\\ (  `'-'"
-    "    '---''(_/--'  `-'\\_)"
-  ];
-  main = "DP-1"; # center monitor; the widgets only show here, the others just blur
+  theme = import ../theme { inherit pkgs; };
+  inherit (theme) rgba;
+  img = name: "${theme.assets}/plymouth/${name}.png";
+  main = "DP-1"; # center monitor
+
+  # form column (matches cosm.script: FX = 960 + 0.09 * 1920, rows 112px apart)
+  fx = 1133;
+  row = k: 719 - 112 * k; # pill bottom edge; the 50px field sits right under it
+  field = k: row k - 50;
+
+  piece = { name, size, x, y, monitor ? main }: {
+    inherit monitor size;
+    path = img name;
+    position = "${toString x}, ${toString y}";
+    halign = "left";
+    valign = "bottom";
+    rounding = 0;
+    border_size = 0;
+  };
+  box = { color, w, h, x, y, monitor ? main }: {
+    inherit monitor color;
+    size = "${toString w}, ${toString h}";
+    position = "${toString x}, ${toString y}";
+    halign = "left";
+    valign = "bottom";
+    rounding = 0;
+    border_size = 0;
+  };
 in
 {
   programs.hyprlock = {
@@ -23,75 +47,99 @@ in
       };
 
       background = [{
-        path = "screenshot";
-        blur_passes = 3;
-        blur_size = 8;
-        brightness = 0.45;
-        vibrancy = 0.15;
+        monitor = "";
+        color = rgba.void;
       }];
+
+      shape = [
+        # orange half, every monitor
+        { monitor = ""; size = "50%, 100%"; color = rgba.orange; rounding = 0; border_size = 0;
+          position = "0, 0"; halign = "right"; valign = "center"; }
+        # crosshair in the black half
+        (box { monitor = ""; color = rgba.bone; w = 44; h = 1; x = 458; y = 540; })
+        (box { monitor = ""; color = rgba.bone; w = 1; h = 44; x = 480; y = 518; })
+        # field backgrounds
+        (box { color = rgba.burnt; w = 560; h = 50; x = fx; y = field 0; })
+        (box { color = rgba.burnt; w = 560; h = 50; x = fx; y = field 2; })
+      ];
+
+      image = [
+        (piece { monitor = ""; name = "vtitle"; size = 248; x = 706; y = 0; })
+        (piece { monitor = ""; name = "ticker"; size = 22; x = 22; y = 51; })
+        (piece { name = "pill-user"; size = 31; x = fx; y = row 0; })
+        (piece { name = "val-user"; size = 18; x = fx + 18; y = field 0 + 16; })
+        (piece { name = "pill-pass"; size = 31; x = fx; y = row 1; })
+        (piece { name = "pill-node"; size = 31; x = fx; y = row 2; })
+        (piece { name = "bar-unlock"; size = 50; x = fx; y = 350; })
+        (piece { name = "footer"; size = 14; x = 1575; y = 22; })
+      ];
 
       label = [
         {
           monitor = main;
-          text = ''<span font_family="${font}">${cat}</span>'';
-          color = "rgba(b4befeee)"; # lavender
-          font_size = 13;
-          position = "0, 230";
-          halign = "center";
-          valign = "center";
-        }
-        {
-          monitor = main;
           text = "$TIME";
-          color = "rgba(cdd6f4ff)";
-          font_family = "${font} ExtraBold";
-          font_size = 110;
-          position = "0, 60";
-          halign = "center";
-          valign = "center";
+          color = rgba.bone;
+          font_family = "${theme.font.display} ExtraBold";
+          font_size = 72;
+          position = "80, -50";
+          halign = "left";
+          valign = "top";
         }
         {
           monitor = main;
-          text = ''cmd[update:60000] date +"%A, %d %B"'';
-          color = "rgba(a6adc8ff)";
-          font_family = font;
-          font_size = 16;
-          position = "0, -30";
-          halign = "center";
-          valign = "center";
+          text = ''cmd[update:60000] date +"%Y.%m.%d  //  %A" | tr a-z A-Z'';
+          color = rgba.ash;
+          font_family = theme.font.ui;
+          font_size = 14;
+          position = "84, -160";
+          halign = "left";
+          valign = "top";
         }
         {
           monitor = main;
-          text = "$USER@nixos";
-          color = "rgba(6c7086ff)";
-          font_family = font;
-          font_size = 11;
-          position = "0, 30";
-          halign = "center";
+          text = "SESSION LOCKED";
+          color = rgba.orange;
+          font_family = theme.font.ui;
+          font_size = 14;
+          position = "84, -190";
+          halign = "left";
+          valign = "top";
+        }
+        {
+          # NODE readout: host + uptime
+          monitor = main;
+          text = ''cmd[update:60000] echo "${theme.hostName} // $(uptime -p)" | tr a-z A-Z'';
+          color = rgba.bone;
+          font_family = theme.font.ui;
+          font_size = 15;
+          position = "${toString (fx + 18)}, ${toString (field 2 + 14)}";
+          halign = "left";
           valign = "bottom";
         }
       ];
 
       input-field = [{
         monitor = main;
-        size = "260, 44";
-        position = "0, -110";
-        halign = "center";
-        valign = "center";
-        outline_thickness = 2;
-        rounding = 10;
-        outer_color = "rgba(b4befe55)";
-        inner_color = "rgba(1e1e2ecc)";
-        font_color = "rgba(cdd6f4ff)";
-        check_color = "rgba(f9e2afff)";
-        fail_color = "rgba(f38ba8ff)";
-        capslock_color = "rgba(fab387ff)";
-        dots_size = 0.25;
-        dots_spacing = 0.4;
-        fade_on_empty = true;
-        placeholder_text = ''<span foreground="##6c7086">password</span>'';
-        fail_text = "nope";
-        font_family = font;
+        size = "560, 50";
+        position = "${toString fx}, ${toString (field 1)}";
+        halign = "left";
+        valign = "bottom";
+        rounding = 0;
+        outline_thickness = 3;
+        outer_color = rgba.burnt;
+        inner_color = rgba.burnt;
+        font_color = rgba.bone;
+        check_color = rgba.bone;
+        fail_color = rgba.red;
+        capslock_color = rgba.amber;
+        dots_rounding = 0;
+        dots_size = 0.4;
+        dots_spacing = 0.35;
+        dots_center = false;
+        fade_on_empty = false;
+        placeholder_text = ''<span foreground="##EBECE8">AWAITING INPUT_</span>'';
+        fail_text = "ACCESS DENIED  [$ATTEMPTS]";
+        font_family = theme.font.ui;
       }];
     };
   };

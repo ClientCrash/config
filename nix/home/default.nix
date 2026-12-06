@@ -1,5 +1,8 @@
 { config, pkgs, ... }:
 
+let
+  theme = import ../theme { inherit pkgs; };
+in
 {
   imports = [
     ./fish.nix
@@ -16,6 +19,7 @@
     ./git.nix
     ./hyprlock.nix
     ./nixinstallcheck.nix
+    ./fastfetch.nix
   ];
 
   home.username = "noah";
@@ -35,8 +39,7 @@
     pfetch
     fastfetch
     noto-fonts-color-emoji
-    nerd-fonts.jetbrains-mono
-  ];
+  ] ++ theme.fontPackages;
 
   home.stateVersion = "25.05";
 }

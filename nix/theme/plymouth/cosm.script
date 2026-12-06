@@ -1,0 +1,305 @@
+// Boot splash + LUKS unlock screen.
+//   boot mode:   live systemd unit log on the left, snowflake + NIXOS on the right
+//   unlock mode: 50/50 split, black half with ticker / crosshair / giant
+//                rotated title, orange half with USER / PASSPHRASE / NODE form
+// Bitmaps come from ../render.sh (drawn for 1080p, scaled here for other sizes).
+// Log text is drawn live with the one font plymouth has in the initrd
+// (boot.plymouth.font = Departure Mono).
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+S = H / 1080;
+FONT = "DepartureMono Nerd Font Mono " + Math.Int(11 * S + 0.5);
+
+Window.SetBackgroundTopColor(0.067, 0.067, 0.067);
+Window.SetBackgroundBottomColor(0.067, 0.067, 0.067);
+
+fun load(name) {
+  local.img = Image(name);
+  if (S != 1)
+    img = img.Scale(Math.Int(img.GetWidth() * S + 0.5), Math.Int(img.GetHeight() * S + 0.5));
+  return img;
+}
+
+fun put(img, x, y, z) {
+  local.spr = Sprite(img);
+  spr.SetPosition(Math.Int(x), Math.Int(y), z);
+  return spr;
+}
+
+fun rect(name, x, y, w, h, z) {
+  return put(Image(name).Scale(Math.Int(w), Math.Int(h)), x, y, z);
+}
+
+fun add_boot(spr) { boot.spr[boot.n] = spr; boot.n = boot.n + 1; return spr; }
+fun add_lock(spr) { lock.spr[lock.n] = spr; lock.n = lock.n + 1; return spr; }
+
+// ------------------------------------------------------------------ helpers
+LOWER = "abcdefghijklmnopqrstuvwxyz";
+UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+HEX = "0123456789ABCDEF";
+
+fun upper(text) {
+  local.out = "";
+  local.n = String(text).Length();
+  local.i = 0;
+  while (i < n) {
+    local.c = String(text).CharAt(i);
+    local.k = 0;
+    while (k < 26) {
+      if (String(LOWER).CharAt(k) == c) {
+        c = String(UPPER).CharAt(k);
+        break;
+      }
+      k++;
+    }
+    out = out + c;
+    i++;
+  }
+  return out;
+}
+
+fun hex4(v) {
+  local.out = "";
+  local.i = 0;
+  v = Math.Int(v) % 65536;
+  while (i < 4) {
+    out = String(HEX).CharAt(v % 16) + out;
+    v = Math.Int(v / 16);
+    i++;
+  }
+  return "0x" + out;
+}
+
+fun stamp(t) {
+  local.whole = Math.Int(t);
+  local.ms = Math.Int((t - whole) * 1000);
+  local.pad = "";
+  if (ms < 100) pad = "0";
+  if (ms < 10) pad = "00";
+  return whole + "." + pad + ms;
+}
+
+// ------------------------------------------------------------------ boot mode
+boot.n = 0;
+logo = load("logo.png");
+title = load("title.png");
+cx = W * 0.66;
+add_boot(put(logo, cx - logo.GetWidth() / 2, H * 0.27, 2));
+add_boot(put(title, cx - title.GetWidth() / 2, H * 0.27 + logo.GetHeight() + 40 * S, 2));
+
+LINE_H = 18 * S;
+LOG_X = 36 * S;
+LOG_Y = 48 * S;
+fun logtext(text, r, g, b, a) { return Image.Text(text, r, g, b, a, FONT); }
+
+add_boot(put(logtext("NIXOS SYSTEM INITIALIZATION (POST) // BUILD @RELEASE@", 0.92, 0.93, 0.91, 1), LOG_X, LOG_Y, 2));
+add_boot(put(logtext("BRINGING UP NODE @NODE@ // KERNEL @KERNEL@...", 0.92, 0.93, 0.91, 1), LOG_X, LOG_Y + LINE_H, 2));
+
+log.y0 = LOG_Y + LINE_H * 3;
+log.max = Math.Int((H - log.y0 - 40 * S) / LINE_H);
+log.count = 0;
+log.seq = 0;
+global.elapsed = 0;
+
+fun log_add(text) {
+  local.img = logtext(hex4(log.seq * 23 + 9) + " [ " + stamp(global.elapsed) + " ] " + text, 0.92, 0.93, 0.91, 0.82);
+  log.seq++;
+  if (log.count < log.max) {
+    log.img[log.count] = img;
+    log.spr[log.count] = put(img, LOG_X, log.y0 + log.count * LINE_H, 2);
+    log.spr[log.count].SetOpacity(global.mode_boot);
+    log.count++;
+  } else {
+    local.i = 0;
+    while (i < log.max - 1) {
+      log.img[i] = log.img[i + 1];
+      log.spr[i].SetImage(log.img[i]);
+      i++;
+    }
+    log.img[log.max - 1] = img;
+    log.spr[log.max - 1].SetImage(img);
+  }
+}
+
+// ------------------------------------------------------------------ unlock mode
+lock.n = 0;
+HALF = Math.Int(W / 2);
+add_lock(rect("px-orange.png", HALF, 0, W - HALF, H, 1));
+
+vtitle = load("vtitle.png");
+add_lock(put(vtitle, HALF - vtitle.GetWidth() - 6 * S, (H - vtitle.GetHeight()) / 2, 3));
+
+// crosshair in the middle of the black half
+CX = W / 4;
+CY = H / 2;
+add_lock(rect("px-bone.png", CX - 22 * S, CY, 44 * S, Math.Int(S + 0.5), 3));
+add_lock(rect("px-bone.png", CX, CY - 22 * S, Math.Int(S + 0.5), 44 * S, 3));
+
+// vertical ticker scrolling upwards along the left edge
+ticker = load("ticker.png");
+tick.h = ticker.GetHeight();
+tick.copies = Math.Int(H / tick.h) + 2;
+tick.off = 0;
+tt = 0;
+while (tt < tick.copies) {
+  tick.spr[tt] = add_lock(put(ticker, 22 * S, tt * tick.h, 3));
+  tt++;
+}
+
+// form
+FX = HALF + W * 0.09;
+FW = 560 * S;
+FH = 50 * S;
+ROW = 112 * S;
+FY = H / 2 - 210 * S;
+fun row(pill, k) {
+  local.p = load(pill);
+  add_lock(put(p, FX, FY + k * ROW, 4));
+  return FY + k * ROW + p.GetHeight();
+}
+
+y_user = row("pill-user.png", 0);
+add_lock(rect("px-burnt.png", FX, y_user, FW, FH, 3));
+v = load("val-user.png");
+add_lock(put(v, FX + 18 * S, y_user + (FH - v.GetHeight()) / 2, 4));
+
+y_pass = row("pill-pass.png", 1);
+pass.border = rect("px-red.png", FX - 3 * S, y_pass - 3 * S, FW + 6 * S, FH + 6 * S, 2);
+pass.border.SetOpacity(0);
+add_lock(rect("px-burnt.png", FX, y_pass, FW, FH, 3));
+
+y_node = row("pill-node.png", 2);
+add_lock(rect("px-burnt.png", FX, y_node, FW, FH, 3));
+v = load("val-node.png");
+add_lock(put(v, FX + 18 * S, y_node + (FH - v.GetHeight()) / 2, 4));
+
+bar = load("bar.png");
+add_lock(put(bar, FX, FY + 3 * ROW + 14 * S, 4));
+
+footer = load("footer.png");
+add_lock(put(footer, W - footer.GetWidth() - 28 * S, H - footer.GetHeight() - 22 * S, 4));
+
+// passphrase global.bullets (solid bone blocks) and a blinking block cursor
+bullet = load("bullet.png");
+BUL_STEP = bullet.GetWidth() + 6 * S;
+BUL_MAX = Math.Int((FW - 36 * S) / BUL_STEP) - 1;
+BUL_Y = y_pass + (FH - bullet.GetHeight()) / 2;
+bb = 0;
+while (bb < BUL_MAX) {
+  bul[bb] = put(bullet, FX + 18 * S + bb * BUL_STEP, BUL_Y, 5);
+  bul[bb].SetOpacity(0);
+  bb++;
+}
+cursor = put(bullet, FX + 18 * S, BUL_Y, 5);
+cursor.SetOpacity(0);
+global.bullets = 0;
+
+// failed attempt: full-width breach banner + red field border
+banner = put(load("banner.png"), 0, H * 0.78, 9);
+banner.SetOpacity(0);
+denied = load("denied.png");
+denied_spr = put(denied, FX + FW - denied.GetWidth(), y_pass - denied.GetHeight() - 10 * S, 5);
+denied_spr.SetOpacity(0);
+global.fail_frames = 0;
+global.submitted = 0;
+
+// ------------------------------------------------------------------ mode switching
+global.mode_boot = 1;
+
+fun show_boot(on) {
+  global.mode_boot = on;
+  local.i = 0;
+  while (i < boot.n) { boot.spr[i].SetOpacity(on); i++; }
+  i = 0;
+  while (i < log.count) { log.spr[i].SetOpacity(on); i++; }
+  i = 0;
+  while (i < lock.n) { lock.spr[i].SetOpacity(1 - on); i++; }
+  if (on) {
+    i = 0;
+    while (i < BUL_MAX) { bul[i].SetOpacity(0); i++; }
+    cursor.SetOpacity(0);
+    pass.border.SetOpacity(0);
+    denied_spr.SetOpacity(0);
+    banner.SetOpacity(0);
+  }
+}
+show_boot(1);
+
+fun on_password(prompt, count) {
+  if (global.mode_boot) {
+    if (global.submitted) {
+      // came back to the prompt after an answer: that passphrase was wrong
+      global.fail_frames = 100;
+      log_add("CRYPTSETUP: KEY REJECTED");
+    }
+    global.submitted = 0;
+    show_boot(0);
+  }
+  global.bullets = count;
+  local.i = 0;
+  while (i < BUL_MAX) {
+    if (i < count) bul[i].SetOpacity(1); else bul[i].SetOpacity(0);
+    i++;
+  }
+  local.slot = count;
+  if (slot > BUL_MAX) slot = BUL_MAX;
+  cursor.SetX(Math.Int(FX + 18 * S + slot * BUL_STEP));
+}
+
+fun on_normal() {
+  if (!global.mode_boot) {
+    global.submitted = 1;
+    log_add("CRYPTSETUP: VERIFYING KEY...");
+  }
+  show_boot(1);
+}
+
+fun on_status(status) {
+  log_add(upper(status) + " ..OK");
+}
+
+fun on_message(text) {
+  log_add("MSG: " + upper(text));
+}
+
+fun on_progress(duration, progress) {
+  global.elapsed = duration;
+}
+
+global.frame = 0;
+fun on_refresh() {
+  global.frame++;
+  if (!global.mode_boot) {
+    // constant-speed ticker, wraps every cycle
+    tick.off = (tick.off + 1.5 * S) % tick.h;
+    local.t = 0;
+    while (t < tick.copies) {
+      tick.spr[t].SetY(Math.Int((t - 1) * tick.h + (tick.h - tick.off)));
+      t++;
+    }
+    // hard on/off cursor blink, no fades
+    if (Math.Int(global.frame / 25) % 2 == 0 && global.bullets < BUL_MAX) cursor.SetOpacity(1); else cursor.SetOpacity(0);
+    if (global.fail_frames > 0) {
+      global.fail_frames--;
+      local.on = 0;
+      if (global.fail_frames > 0 && Math.Int(global.fail_frames / 8) % 2 == 0) on = 1;
+      if (global.fail_frames > 0) {
+        banner.SetOpacity(1);
+        denied_spr.SetOpacity(1);
+        banner.SetX(0 - Math.Int(((100 - global.fail_frames) * 9 * S) % (W / 2)));
+      } else {
+        banner.SetOpacity(0);
+        denied_spr.SetOpacity(0);
+      }
+      pass.border.SetOpacity(on);
+    }
+  }
+}
+
+Plymouth.SetDisplayPasswordFunction(on_password);
+Plymouth.SetDisplayNormalFunction(on_normal);
+Plymouth.SetUpdateStatusFunction(on_status);
+Plymouth.SetMessageFunction(on_message);
+Plymouth.SetBootProgressFunction(on_progress);
+Plymouth.SetRefreshFunction(on_refresh);
