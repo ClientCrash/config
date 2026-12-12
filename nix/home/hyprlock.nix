@@ -140,9 +140,9 @@ in
         after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
       };
       listener = [
-        { timeout = 600; on-timeout = "loginctl lock-session"; }
+        { timeout = 1800; on-timeout = "loginctl lock-session"; }
         {
-          timeout = 900;
+          timeout = 3600;
           on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'";
           on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
         }
