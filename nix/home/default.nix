@@ -20,6 +20,7 @@ in
     ./hyprlock.nix
     ./nixinstallcheck.nix
     ./fastfetch.nix
+    ./aerc.nix
   ];
 
   home.username = "noah";
