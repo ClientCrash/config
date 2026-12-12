@@ -205,7 +205,9 @@
     ripgrep fd bat eza fzf zoxide tree file lsof
     btop nvtop ncdu duf tealdeer
     unzip zip p7zip rsync tmux
-    gh git-lfs
+    gh glab git-lfs
+    terraform awscli2 google-cloud-sdk azure-cli
+    wrangler flarectl
     ffmpeg yt-dlp
     wl-clipboard
     pciutils usbutils
